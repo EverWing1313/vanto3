@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mystery Gift: Easy Hints</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&family=Russo+One&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- CSS GIAO DIỆN CƠ BẢN --- */
+        :root {
+            --primary-color: #6a11cb;
+            --secondary-color: #2575fc;
+            --accent-color: #ffd700;
+            --text-light: #ffffff;
+            --gift-box-color: linear-gradient(135deg, #ff416c, #ff4b2b);
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(ellipse at bottom, #1B2735 0%, #090A0F 100%);
+            min-height: 100vh; margin: 0; display: flex; flex-direction: column; align-items: center;
+            color: var(--text-light); overflow-x: hidden; padding: 20px;
+        }
+
+        /* Tiêu đề */
+        h1 {
+            font-family: 'Russo One', sans-serif; font-size: 3.5rem; text-transform: uppercase;
+            margin-top: 20px; background: linear-gradient(to right, #FFD700, #FF8C00);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.5)); letter-spacing: 2px; text-align: center;
+        }
+
+        .subtitle {
+            font-size: 1.2rem; margin-bottom: 30px; background: rgba(255, 255, 255, 0.1);
+            padding: 8px 30px; border-radius: 50px; border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px); display: none; /* Ẩn lúc đầu */
+        }
+
+        /* --- MÀN HÌNH SETUP --- */
+        .setup-container {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            width: 100%; max-width: 800px;
+            padding: 30px; border-radius: 20px;
+            box-shadow: 0 0 50px rgba(106, 17, 203, 0.4);
+            animation: slideUp 0.5s ease;
+        }
+
+        .setup-header { text-align: center; margin-bottom: 20px; color: var(--primary-color); text-transform: uppercase; font-family: 'Russo One', sans-serif; }
+        
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group label { font-weight: bold; display: block; margin-bottom: 5px; color: #555; }
+        .input-group input, .input-group textarea {
+            width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 10px; font-family: 'Nunito', sans-serif; box-sizing: border-box;
+        }
+        .input-group input:focus { border-color: var(--secondary-color); outline: none; }
+
+        .question-list { max-height: 400px; overflow-y: auto; margin-bottom: 20px; padding-right: 5px; border: 1px solid #eee; padding: 10px; border-radius: 10px; }
+        .q-item { 
+            background: #f8f9fa; border: 1px solid #ddd; padding: 15px; border-radius: 10px; margin-bottom: 10px; position: relative; 
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .q-item h4 { margin: 0; color: var(--secondary-color); }
+        .btn-remove { position: absolute; top: 10px; right: 10px; background: #ff4757; color: white; border: none; width: 25px; height: 25px; border-radius: 50%; cursor: pointer; font-weight: bold; }
+
+        .setup-actions { display: flex; gap: 10px; justify-content: center; margin-top: 20px; }
+
+        /* Container Hộp quà */
+        .box-container {
+            display: flex; gap: 40px; justify-content: center; flex-wrap: wrap;
+            perspective: 1000px; max-width: 1000px;
+            display: none; /* Ẩn lúc đầu */
+        }
+
+        /* --- STYLE HỘP QUÀ --- */
+        .mystery-box {
+            width: 140px; height: 140px;
+            background: var(--gift-box-color);
+            border-radius: 15px; cursor: pointer; position: relative;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5), inset 0 0 15px rgba(255,255,255,0.2);
+            animation: float 3s ease-in-out infinite;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; justify-content: center; align-items: center;
+        }
+        .mystery-box:nth-child(even) { animation-delay: 1.5s; }
+        .mystery-box span { z-index: 2; font-size: 3.5rem; font-family: 'Russo One', sans-serif; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+        
+        .mystery-box::before { content: ''; position: absolute; width: 25px; height: 100%; background: linear-gradient(to right, #fceabb, #f8b500); left: 50%; transform: translateX(-50%); z-index: 1; }
+        .mystery-box::after { content: ''; position: absolute; height: 25px; width: 100%; background: linear-gradient(to bottom, #fceabb, #f8b500); top: 50%; transform: translateY(-50%); z-index: 1; }
+        
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+        .mystery-box:hover { transform: translateY(-30px) scale(1.1) rotate(3deg); box-shadow: 0 0 30px rgba(255, 75, 43, 0.8); z-index: 10; }
+        
+        .mystery-box.opened { 
+            background: #2d3436; cursor: not-allowed; animation: none; filter: grayscale(0.2); 
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.8); transform: none; 
+        }
+        .mystery-box.opened::before, .mystery-box.opened::after { display: none; }
+        
+        .mystery-box.opened.box-correct span { color: #2ecc71; text-shadow: 0 0 10px #2ecc71; font-size: 4rem; }
+        .mystery-box.opened.box-incorrect span { color: #e74c3c; text-shadow: 0 0 10px #e74c3c; font-size: 4rem; }
+
+        /* --- MODAL CHUNG --- */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); display: none;
+            justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(8px);
+        }
+        
+        .modal-content {
+            background: rgba(255, 255, 255, 0.95); color: #333; padding: 40px;
+            border-radius: 30px; width: 90%; max-width: 650px; text-align: center;
+            box-shadow: 0 0 50px rgba(255,255,255,0.2); border: 4px solid var(--primary-color);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+        @keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- MODAL KẾT QUẢ --- */
+        .result-content {
+            background: #fff; width: 95%; max-width: 1000px; height: 85vh;
+            border-radius: 20px; overflow: hidden; display: flex; flex-direction: column;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8); animation: slideUp 0.5s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(100px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .result-body { display: flex; flex: 1; overflow: hidden; }
+        .result-left { flex: 1.5; background: #222; position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+        .result-left img { width: 100%; height: 100%; object-fit: cover; transition: transform 5s ease; }
+        .result-left:hover img { transform: scale(1.1); }
+        .img-label { position: absolute; bottom: 20px; left: 20px; background: rgba(0,0,0,0.7); color: white; padding: 5px 15px; border-radius: 20px; font-weight: bold; }
+
+        .result-right { flex: 1; padding: 25px; background: #f4f7f6; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+        .res-box { padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        
+        .box-feedback { background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%); color: #333; }
+        .box-feedback h3 { margin: 0 0 10px 0; color: #6a11cb; font-size: 1.1rem; text-transform: uppercase; }
+        
+        .box-answer { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; }
+        .box-answer h3 { margin: 0 0 10px 0; color: #fff; font-size: 1.1rem; text-transform: uppercase; border-bottom: 2px solid rgba(255,255,255,0.5); padding-bottom: 5px; }
+
+        .box-info { background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color: #005c4b; flex: 1; }
+        .box-info h3 { margin: 0 0 10px 0; color: #005c4b; font-size: 1.1rem; text-transform: uppercase; }
+
+        .result-footer { padding: 15px; background: white; text-align: right; border-top: 1px solid #eee; }
+
+        @media (max-width: 768px) {
+            .result-body { flex-direction: column; }
+            .result-left { flex: 0 0 200px; } 
+            .result-content { height: 95vh; }
+        }
+
+        h2 { color: var(--primary-color); font-family: 'Russo One', sans-serif; margin-top: 0; }
+        .question-text { font-size: 1.5rem; font-weight: 700; margin: 20px 0; color: #2d3436; }
+        textarea, input[type="text"] { width: 100%; padding: 15px; border-radius: 15px; border: 2px solid #dfe6e9; font-size: 1.1rem; font-family: inherit; margin-bottom: 20px; box-sizing: border-box; resize: none; }
+        
+        .input-group input, .input-group textarea { margin-bottom: 0; height: auto; }
+
+        .btn { padding: 12px 35px; border: none; border-radius: 50px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin: 5px; text-transform: uppercase; color: white; transition: transform 0.2s; }
+        .btn-submit { background: linear-gradient(to right, #11998e, #38ef7d); }
+        .btn-primary { background: linear-gradient(to right, #2575fc, #6a11cb); }
+        .btn-close { background: linear-gradient(to right, #cb2d3e, #ef473a); }
+        .btn-accent { background: linear-gradient(to right, #ff9966, #ff5e62); }
+        .btn-hint { background: linear-gradient(to right, #f2994a, #f2c94c); color: #333; }
+        .btn:hover { transform: translateY(-3px); }
+        .loading { display: none; color: var(--secondary-color); font-weight: bold; margin-top: 10px; font-style: italic; }
+
+        /* Hộp hiển thị gợi ý */
+        .hint-display-box {
+            display: none;
+            margin-top: 15px;
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ffeeba;
+            font-style: italic;
+            text-align: left;
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        /* ROBOT Character */
+        .character-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 2000; display: flex; flex-direction: column; justify-content: center; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; cursor: pointer; }
+        .character-overlay.active { opacity: 1; visibility: visible; }
+        .speech-bubble { background: white; color: #333; padding: 30px 40px; border-radius: 30px; position: relative; margin-bottom: 20px; font-weight: 800; font-size: 1.8rem; text-align: center; max-width: 80%; box-shadow: 0 10px 40px rgba(0,0,0,0.5); border: 5px solid var(--accent-color); transform: scale(0.8); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .character-overlay.active .speech-bubble { transform: scale(1); }
+        .speech-bubble::after { content: ''; position: absolute; bottom: -20px; left: 50%; border-width: 20px 20px 0; border-style: solid; border-color: var(--accent-color) transparent; transform: translateX(-50%); }
+        .character-img { width: 350px; max-width: 80%; content: url('https://cdn3d.iconscout.com/3d/premium/thumb/cute-robot-say-hello-9146973-7458898.png'); filter: drop-shadow(0 0 50px rgba(106, 17, 203, 0.6)); animation: floatBig 3s ease-in-out infinite; }
+        @keyframes floatBig { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+        .tap-hint { color: rgba(255,255,255,0.6); margin-top: 20px; font-size: 1rem; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <h1>HỘP QUÀ BÍ ẨN</h1>
+    <div class="subtitle" id="gameSubtitle">Chủ đề: <span style="color: var(--accent-color); font-weight: bold;">Thử Thách Trí Tuệ</span></div>
+
+    <div class="setup-container" id="setupScreen">
+        <h2 class="setup-header">🛠️ Thiết Lập Trò Chơi</h2>
+        
+        <div class="input-group">
+            <label>1. Gemini API Key (Bắt buộc):</label>
+            <input type="text" id="setupApiKeyInput" placeholder="Dán API Key vào đây (AIza...)" autocomplete="off">
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <label style="font-weight: bold; color: #555;">2. Danh sách câu hỏi:</label>
+            <button class="btn btn-accent" style="padding: 8px 20px; font-size: 0.9rem;" onclick="addNewQuestionRow()">+ Thêm Câu</button>
+        </div>
+
+        <div class="question-list" id="questionsContainer">
+            </div>
+
+        <div class="setup-actions">
+            <button class="btn btn-primary" onclick="initGame()">🚀 BẮT ĐẦU GAME</button>
+        </div>
+    </div>
+
+    <div class="box-container" id="boxContainer"></div>
+
+    <div class="modal-overlay" id="questionModal">
+        <div class="modal-content">
+            <h2 id="modalTitle">Câu hỏi số 1</h2>
+            <p class="question-text" id="modalQuestion">Nội dung câu hỏi...</p>
+            
+            <textarea id="userAnswer" placeholder="Nhập câu trả lời của bạn..." style="height: 100px;"></textarea>
+            
+            <div id="hintContent" class="hint-display-box">
+                <strong>💡 Gợi ý siêu chi tiết:</strong> <span id="hintText">...</span>
+            </div>
+
+            <div class="loading" id="loadingMsg">🎁 AI đang suy nghĩ...</div>
+            
+            <div style="margin-top: 15px;">
+                <button class="btn btn-hint" onclick="getHint()">💡 Xin Gợi Ý </button>
+                <button class="btn btn-submit" onclick="submitAnswer()">Trả Lời Ngay</button>
+                <button class="btn btn-close" onclick="closeModal('questionModal')">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="resultModal">
+        <div class="result-content">
+            <div class="result-body">
+                <div class="result-left">
+                    <img id="resImage" src="" alt="Minh Họa">
+                    <div class="img-label">Ảnh Minh Họa</div>
+                </div>
+                <div class="result-right">
+                    <div class="res-box box-feedback">
+                        <h3>💬 Nhận xét của AI</h3>
+                        <div id="resFeedbackContent">...</div>
+                    </div>
+                    <div class="res-box box-answer">
+                        <h3>🔑 Đáp án đúng</h3>
+                        <div id="resCorrectAnswer" style="font-weight: bold; font-size: 1.2rem;">...</div>
+                    </div>
+                    <div class="res-box box-info">
+                        <h3>✨ Giải thích chi tiết</h3>
+                        <div id="resAdditionalInfo">...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="result-footer">
+                <button class="btn btn-primary" onclick="closeResultAndShowRobot()">Đã hiểu, tiếp tục!</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="character-overlay" id="characterOverlay" onclick="hideCharacter()">
+        <div class="speech-bubble" id="charSpeech">Chào bạn!</div>
+        <img class="character-img" alt="Mascot">
+        <div class="tap-hint">(Chạm vào màn hình để tiếp tục)</div>
+    </div>
+
+    <script type="module">
+        import { GoogleGenerativeAI } from "https://esm.run/@google/generative-ai";
+
+        let API_KEY = null;
+        let genAI = null;
+        let model = null;
+        let gameData = [];
+        let currentBoxId = null;
+        let isCurrentAnswerCorrect = false;
+
+        // --- QUẢN LÝ SETUP ---
+        const defaultQuestions = [
+            { 
+                q: "Đoạn trích Hai quan niệm về gia đình và xã hội thuộc tác phẩm nào?", 
+                a: "Số đỏ", 
+                img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXewlJup4vueEhauSxM5htc2IXjjDIwmu-mC5p_K9CDiFsNVmbDujxwVfrew-eA_6by6Q&usqp=CAU" 
+            },
+            { 
+                q: "Việc đặt vấn đề “hai khái niệm về gia đình và xã hội” thay vì nói thẳng “gia đình suy đồi” có ý nghĩa gì trong việc thể hiện tư tưởng của tác giả?", 
+                a: "Cách nói  tạo nên sự đối lập, giúp người đọc tự so sánh nhằm tạo sự đối chiếu giữa quan niệm đúng đắn và quan niệm sai lệch về gia đình, xã hội. Giúp người đọc tự nhận ra bản chất méo mó của những giá trị bị phê phán. Đồng thời, làm tăng tính trào phúng, mỉa mai, khiến sự phê phán trở nên sâu sắc và thuyết phục hơn. Qua đó, tác giả bộc lộ nỗi lo ngại trước sự xuống cấp đạo đức trong xã hội đương thời.", 
+                img: "https://cdn.tienphong.vn/images/b6038bf16388252658594b6314816a1f80ae063c654c5a663012c0b838ac65e2b817ffbf3d1cec9ac983888ba20354a0e1ea4bd39c695733b513a3985dfeb63f/chap_15_wkgc.jpg" 
+            },
+            { 
+                q: "Vì sao Xuân Tóc Đỏ – một kẻ vô học, bịp bợm – lại có thể trở thành “người hùng” trong xã hội được miêu tả trong Số đỏ?", 
+                a: "Xuân Tóc Đỏ trở thành “người hùng” không phải nhờ tài năng mà do xã hội thượng lưu đương thời giả dối, lố lăng và đảo lộn các giá trị. Những kẻ sính Tây, sính danh vọng đã tung hô Xuân, biến cái vô học thành văn minh, cái bịp bợm thành tiến bộ. Qua đó, Vũ Trọng Phụng phê phán sâu cay một xã hội suy đồi, nơi kẻ lưu manh có thể lên ngôi.", 
+                img: "https://cdn.nhandan.vn/images/672a13d7df3fd3ff9538b1e59856b37f766e615d3d12ab1ab1c8c31c6c7ffb500ea161cd5d3f5b2ea005bd386714d530146e0e4badc5e9269d5866d58879fdc4/sodominhhoa-1597308248039.jpg" 
+            },
+            { 
+                q: "Theo em, nhân vật Xuân Tóc Đỏ trong đoạn trích đại diện cho những kiểu người nào trong xã hội thời thuộc địa?", 
+                a: "Xuân Tóc Đỏ đại diện cho kiểu người cơ hội và thiếu tài năng thực sự nhưng nhờ sự thổi phồng của xã hội đã leo lên những vị trí thượng lưu được mọi người trọng vọng, bên ngoài ta thấy được sự vô học, khôn lỏi, biết cách lợi dụng cơ hội để thăng tiến.Là sản phẩm của một xã hội đảo lộn giá trị, nơi hình thức và sự giả tạo lấn át nội dung và thực chất. Ngoài ra còn phản ánh hiện thực xã hội thực dụng, nơi người như Xuân có thể trở thành 'anh hùng cứu quốc' nhờ sự ngộ nhận và tâng bốc vô lý của đám đông.", 
+                img: "https://cdn.tienphong.vn/images/acaaf3972f12824005b323aa5fc6b75a80ae063c654c5a663012c0b838ac65e273c577f7d597c846f97409b61cb116f4e1ea4bd39c695733b513a3985dfeb63f/chap_10_ysdo.jpg" 
+            },
+            { 
+                q: "Kể tên các nhân vật xuất hiện trong đoạn trích", 
+                a: "Cụ cố Hồng,Bà Phó Đoan,Văn Minh, Bà Văn Minh, Xuân Tóc Đỏ", 
+                img: "https://saigonnhonews.com/wp-content/uploads/2021/09/Xuan-toc-do-700.jpg" 
+            }
+        ];
+
+        window.addNewQuestionRow = function(data = {q: '', a: '', img: ''}) {
+            const container = document.getElementById('questionsContainer');
+            const index = container.children.length + 1;
+            
+            const div = document.createElement('div');
+            div.className = 'q-item';
+            div.innerHTML = `
+                <h4>Câu hỏi #${index}</h4>
+                <button class="btn-remove" onclick="this.parentElement.remove()">x</button>
+                <input type="text" class="inp-q" placeholder="Nhập câu hỏi..." value="${data.q}">
+                <input type="text" class="inp-a" placeholder="Đáp án đúng (ngắn gọn)..." value="${data.a}">
+                <input type="text" class="inp-img" placeholder="Link ảnh minh họa (URL)..." value="${data.img}">
+            `;
+            container.appendChild(div);
+        }
+
+        window.onload = function() {
+            const savedKey = localStorage.getItem("gemini_api_key_saved");
+            if (savedKey) document.getElementById('setupApiKeyInput').value = savedKey;
+            defaultQuestions.forEach(q => window.addNewQuestionRow(q));
+        }
+
+        window.initGame = function() {
+            const inputKey = document.getElementById('setupApiKeyInput').value.trim();
+            if (!inputKey) { alert("Vui lòng nhập Gemini API Key!"); return; }
+            API_KEY = inputKey;
+            localStorage.setItem("gemini_api_key_saved", API_KEY);
+
+            const qItems = document.querySelectorAll('.q-item');
+            const newGameData = [];
+            
+            qItems.forEach((item, idx) => {
+                const q = item.querySelector('.inp-q').value.trim();
+                const a = item.querySelector('.inp-a').value.trim();
+                const img = item.querySelector('.inp-img').value.trim();
+
+                if (q && a) {
+                    newGameData.push({
+                        id: idx + 1,
+                        question: q,
+                        correctAnswer: a,
+                        image: img || "https://via.placeholder.com/600x800?text=No+Image"
+                    });
+                }
+            });
+
+            if (newGameData.length === 0) {
+                alert("Vui lòng nhập ít nhất 1 câu hỏi đầy đủ!");
+                return;
+            }
+
+            try {
+                genAI = new GoogleGenerativeAI(API_KEY);
+                model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+                
+                gameData = newGameData;
+                renderGameBoxes();
+                
+                document.getElementById('setupScreen').style.display = 'none';
+                document.getElementById('boxContainer').style.display = 'flex';
+                document.getElementById('gameSubtitle').style.display = 'block';
+                
+                showCharacter(`Đã tải ${gameData.length} câu hỏi! Sẵn sàng chưa? 🚀`, true);
+
+            } catch (e) {
+                alert("Lỗi cấu hình AI: " + e.message);
+            }
+        }
+
+        function renderGameBoxes() {
+            const boxContainer = document.getElementById('boxContainer');
+            boxContainer.innerHTML = '';
+            
+            gameData.forEach(item => {
+                const box = document.createElement('div');
+                box.className = 'mystery-box';
+                const textSpan = document.createElement('span');
+                textSpan.innerText = "?";
+                box.appendChild(textSpan);
+
+                box.dataset.id = item.id;
+                box.onclick = () => openBox(item);
+                boxContainer.appendChild(box);
+            });
+        }
+
+        function showCharacter(msg, autoHide = true) {
+            const overlay = document.getElementById('characterOverlay');
+            document.getElementById('charSpeech').innerText = msg;
+            overlay.classList.add('active');
+            if (autoHide) {
+                setTimeout(() => {
+                    if(overlay.classList.contains('active')) hideCharacter();
+                }, 4000);
+            }
+        }
+
+        window.hideCharacter = function() {
+            document.getElementById('characterOverlay').classList.remove('active');
+        }
+
+        function openBox(item) {
+            if (document.querySelector(`.mystery-box[data-id='${item.id}']`).classList.contains('opened')) return;
+
+            currentBoxId = item.id;
+            document.getElementById('modalTitle').innerText = `Hộp Quà Số ${item.id}`;
+            document.getElementById('modalQuestion').innerText = item.question;
+            document.getElementById('userAnswer').value = '';
+            
+            // Reset hint khi mở hộp mới
+            document.getElementById('hintContent').style.display = 'none';
+            document.getElementById('hintText').innerText = '';
+
+            document.getElementById('questionModal').style.display = 'flex';
+            hideCharacter();
+        }
+
+        window.closeModal = function(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+
+        // --- CẬP NHẬT: GỢI Ý CHI TIẾT & DỄ ĐOÁN HƠN ---
+        window.getHint = async function() {
+            if(document.getElementById('hintContent').style.display === 'block') return;
+            
+            if (!API_KEY || !model) { alert("Lỗi kết nối AI!"); return; }
+
+            const currentQ = gameData.find(q => q.id === currentBoxId);
+            const loading = document.getElementById('loadingMsg');
+            
+            loading.innerText = "💡 Đang lục lọi trí nhớ...";
+            loading.style.display = 'block';
+
+            try {
+                // Prompt này đã được nới lỏng để gợi ý dễ đoán hơn
+                const prompt = `
+                    Tôi có một câu đố.
+                    Câu hỏi: "${currentQ.question}"
+                    Đáp án là: "${currentQ.correctAnswer}"
+                    
+                    Yêu cầu: Hãy đưa ra một gợi ý chi tiết, rõ ràng (khoảng 20-30 từ) để giúp người chơi DỄ DÀNG đoán ra đáp án. 
+                    Bạn có thể mô tả đặc điểm, vị trí, công dụng hoặc ngữ cảnh nổi bật nhất.
+                    Mục tiêu: Giúp họ trả lời đúng ngay lập tức, nhưng KHÔNG được viết y nguyên từ khóa đáp án ra.
+                    Ví dụ: Đáp án là "Con voi", gợi ý: "Đây là loài vật rất to lớn, có cái vòi dài và đôi ngà trắng, thường thấy ở Buôn Đôn."
+                    Trả về: Chỉ nội dung gợi ý (plain text).
+                `;
+
+                const result = await model.generateContent(prompt);
+                const response = await result.response;
+                const hint = response.text().trim();
+
+                document.getElementById('hintText').innerText = hint;
+                document.getElementById('hintContent').style.display = 'block';
+
+            } catch (error) {
+                alert("Không lấy được gợi ý lúc này. Thử lại sau nhé!");
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        window.submitAnswer = async function() {
+            if (!API_KEY || !model) { alert("Lỗi kết nối AI!"); return; }
+
+            const userAnswer = document.getElementById('userAnswer').value;
+            if (!userAnswer.trim()) { alert("Nhập câu trả lời đi bạn ơi!"); return; }
+            
+            const loading = document.getElementById('loadingMsg');
+            loading.innerText = "🎁 AI đang chấm bài...";
+            loading.style.display = 'block';
+
+            try {
+                const currentQ = gameData.find(q => q.id === currentBoxId);
+                
+                const prompt = `
+                    Bạn là Trợ lý Giáo dục AI thân thiện.
+                    Câu hỏi: "${currentQ.question}"
+                    Đáp án đúng: "${currentQ.correctAnswer}"
+                    Người chơi trả lời: "${userAnswer}"
+                    
+                    Hãy đánh giá độ chính xác.
+                    QUY TẮC: Nếu câu trả lời đúng ý hoặc khớp khoảng 75% trở lên so với đáp án, hãy tính là ĐÚNG (isCorrect: true).
+
+                    Output JSON only:
+                    {
+                        "isCorrect": boolean,
+                        "feedback": "Nhận xét ngắn gọn (dưới 40 từ)",
+                        "correctAnswerText": "Đáp án chuẩn: ${currentQ.correctAnswer}",
+                        "additionalInfo": "Giải thích thêm thú vị (khoảng 60 từ)"
+                    }
+                `;
+
+                const result = await model.generateContent(prompt);
+                const response = await result.response;
+                const text = response.text().replace(/```json/g, '').replace(/```/g, '').trim();
+                const data = JSON.parse(text);
+
+                displayResultModal(data);
+
+            } catch (error) {
+                console.error(error);
+                alert("Lỗi kết nối AI. Kiểm tra lại Key!");
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayResultModal(data) {
+            isCurrentAnswerCorrect = data.isCorrect;
+
+            document.getElementById('resFeedbackContent').innerHTML = 
+                (data.isCorrect ? "✅ <strong style='color:#28a745'>Chính xác!</strong> " : "❌ <strong style='color:#dc3545'>Chưa đúng rồi.</strong> ") + data.feedback;
+            
+            document.getElementById('resCorrectAnswer').innerText = data.correctAnswerText;
+            document.getElementById('resAdditionalInfo').innerText = data.additionalInfo;
+
+            const currentQ = gameData.find(q => q.id === currentBoxId);
+            const imgEl = document.getElementById('resImage');
+            imgEl.src = currentQ.image;
+
+            const boxEl = document.querySelector(`.mystery-box[data-id='${currentBoxId}']`);
+            boxEl.classList.add('opened');
+            
+            if (data.isCorrect) {
+                boxEl.classList.add('box-correct');
+                boxEl.querySelector('span').innerText = "✓";
+            } else {
+                boxEl.classList.add('box-incorrect');
+                boxEl.querySelector('span').innerText = "✕";
+            }
+
+            closeModal('questionModal');
+            document.getElementById('resultModal').style.display = 'flex';
+        }
+
+        window.closeResultAndShowRobot = function() {
+            closeModal('resultModal');
+            if (isCurrentAnswerCorrect) {
+                showCharacter("Bạn giỏi quá! 🌟 Tiếp tục phát huy nhé!", true);
+            } else {
+                showCharacter("Đừng buồn! 📚 Thua keo này ta bày keo khác!", true);
+            }
+        }
+    </script>
+</body>
+</html>
